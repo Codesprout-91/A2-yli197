@@ -1,9 +1,8 @@
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
-import java.util.Deque;
 import java.util.List;
+import java.util.Queue;
 
 /**
  * Holds the shared queue, visit history, operator and cycle behavior for attractions.
@@ -13,7 +12,7 @@ public abstract class Attraction {
     private final String id;
     private String name;
     private int batchSize;
-    private final Deque<Visitor> waitingLine;
+    private final Queue<Visitor> waitingLine;
     private final List<Visitor> visitHistory;
     private Staff operator;
     private int cyclesRun;
@@ -159,7 +158,7 @@ public abstract class Attraction {
             System.out.println("Queue add failed for " + name + ": visitor cannot be null.");
             return;
         }
-        waitingLine.addLast(visitor);
+        waitingLine.offer(visitor);
         System.out.println("Queue: " + visitor.getName() + " joined " + name
                 + " at position " + waitingLine.size() + ".");
     }
@@ -174,7 +173,7 @@ public abstract class Attraction {
             System.out.println("Queue: " + name + " has no visitor to serve.");
             return null;
         }
-        Visitor next = waitingLine.removeFirst();
+        Visitor next = waitingLine.poll();
         System.out.println("Queue: " + next.getName() + " left the front of " + name + ".");
         return next;
     }
@@ -234,16 +233,7 @@ public abstract class Attraction {
      */
     public synchronized void displayHistoryByNameAndTicket() {
         List<Visitor> sorted = new ArrayList<>(visitHistory);
-        Collections.sort(sorted, new Comparator<Visitor>() {
-            @Override
-            public int compare(Visitor first, Visitor second) {
-                int nameComparison = first.getName().compareTo(second.getName());
-                if (nameComparison != 0) {
-                    return nameComparison;
-                }
-                return first.getTicketType().compareTo(second.getTicketType());
-            }
-        });
+        Collections.sort(sorted, new VisitorNameTicketComparator());
         System.out.println("Visit history for " + name + ", ordered by name then ticket:");
         displayVisitors(sorted);
     }
@@ -265,7 +255,7 @@ public abstract class Attraction {
 
         int servedCount = 0;
         while (servedCount < batchSize && !waitingLine.isEmpty()) {
-            Visitor visitor = waitingLine.removeFirst();
+            Visitor visitor = waitingLine.poll();
             visitHistory.add(visitor);
             servedCount++;
             System.out.println("Served at " + name + ": " + visitor.getName()

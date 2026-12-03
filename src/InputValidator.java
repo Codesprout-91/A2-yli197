@@ -15,8 +15,14 @@ public final class InputValidator {
      * @return the valid identifier
      */
     public static String requireNumericId(String value, String fieldName) {
-        if (value == null || !value.matches("\\d+")) {
+        if (value == null || value.length() == 0) {
             throw new IllegalArgumentException(fieldName + " must contain digits only.");
+        }
+        for (int index = 0; index < value.length(); index++) {
+            char character = value.charAt(index);
+            if (character < '0' || character > '9') {
+                throw new IllegalArgumentException(fieldName + " must contain digits only.");
+            }
         }
         return value;
     }
@@ -29,7 +35,7 @@ public final class InputValidator {
      * @return the valid text
      */
     public static String requireText(String value, String fieldName) {
-        if (value == null || value.isBlank()) {
+        if (value == null || value.trim().length() == 0) {
             throw new IllegalArgumentException(fieldName + " cannot be blank.");
         }
         if (value.contains("|") || value.contains("\n") || value.contains("\r")) {

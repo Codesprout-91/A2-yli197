@@ -1,9 +1,9 @@
+import java.io.BufferedWriter;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -43,10 +43,21 @@ public class AssignmentTwoSelfTest {
         check(younger.equals(samePerson), "visitor identity uses the numeric ID");
         check(younger.hashCode() == samePerson.hashCode(), "equal visitors share a hash code");
 
-        List<Visitor> visitors = new ArrayList<>(List.of(older, younger));
+        List<Visitor> visitors = new ArrayList<>();
+        visitors.add(older);
+        visitors.add(younger);
         Collections.sort(visitors);
         check(visitors.get(0).equals(younger), "visitors sort by age");
         check(younger.toString().contains("Ben"), "visitor printing includes all readable details");
+
+        Visitor adultTicket = new Visitor("3003", "Sam", 20, "Adult");
+        Visitor studentTicket = new Visitor("3004", "Sam", 20, "Student");
+        List<Visitor> sameName = new ArrayList<>();
+        sameName.add(studentTicket);
+        sameName.add(adultTicket);
+        Collections.sort(sameName, new VisitorNameTicketComparator());
+        check(sameName.get(0).equals(adultTicket),
+                "the separate comparator orders same-name visitors by ticket type");
     }
 
     private static void testQueueHistoryAndAttractionCycles() {
@@ -163,7 +174,7 @@ public class AssignmentTwoSelfTest {
         park.registerAttraction(ride);
         park.registerAttraction(show);
 
-        Path file = Files.createTempFile("park-backup-", ".csv");
+        Path file = Path.of("data", "self-test-park-backup.csv");
         ParkBackupService backup = new ParkBackupService();
         check(backup.savePark(park, file), "park backup succeeds");
 
@@ -179,16 +190,18 @@ public class AssignmentTwoSelfTest {
                 "backup restores complete queued-visitor details");
         check(restoredRide.snapshotHistory().get(0).getName().equals("Jamie"),
                 "backup restores complete history details");
-
-        Files.deleteIfExists(file);
     }
 
     private static void testCorruptBackupRecovery() throws Exception {
-        Path file = Files.createTempFile("park-corrupt-", ".csv");
-        Files.writeString(file, String.join(System.lineSeparator(),
-                "ATTRACTION|RIDE|701|Valid Ride|2|0",
-                "THIS|IS|A|MALFORMED|LINE",
-                "ATTRACTION|SHOW|702|Valid Show|3|0"));
+        Path file = Path.of("data", "self-test-corrupt-backup.csv");
+        try (BufferedWriter writer = Files.newBufferedWriter(file)) {
+            writer.write("ATTRACTION|RIDE|701|Valid Ride|2|0");
+            writer.newLine();
+            writer.write("THIS|IS|A|MALFORMED|LINE");
+            writer.newLine();
+            writer.write("ATTRACTION|SHOW|702|Valid Show|3|0");
+            writer.newLine();
+        }
 
         ParkBackupService backup = new ParkBackupService();
         Park restored = backup.loadPark(file);
@@ -197,8 +210,9 @@ public class AssignmentTwoSelfTest {
         check(restored.findAttraction("702") != null,
                 "restore continues after a malformed line");
 
-        Files.deleteIfExists(file);
-        check(backup.loadPark(Path.of("file-that-does-not-exist.csv")) == null,
+        Path missing = Path.of("data",
+                "missing-self-test-" + System.currentTimeMillis() + ".csv");
+        check(backup.loadPark(missing) == null,
                 "a missing file fails gracefully without crashing");
     }
 
@@ -265,7 +279,7 @@ public class AssignmentTwoSelfTest {
         system.assignOperator("5701", "5501");
         system.queueVisitor("5701", "5601");
 
-        Path file = Files.createTempFile("system-backup-", ".csv");
+        Path file = Path.of("data", "self-test-system-backup.csv");
         ParkBackupService backup = new ParkBackupService();
         check(backup.saveSystem(system, file), "complete system backup succeeds");
 
@@ -288,8 +302,6 @@ public class AssignmentTwoSelfTest {
         check("Noah Updated".equals(
                 restoredRide.snapshotWaitingLine().get(0).getName()),
                 "updating restored visitor also updates the queued visitor");
-
-        Files.deleteIfExists(file);
     }
 
     private static void testConcurrentParkTotal() {
@@ -330,15 +342,15 @@ public class AssignmentTwoSelfTest {
                 "a failed concurrent task is reported instead of returning a partial total");
     }
 
-    private static void testMenuUsesVisiblePrompts() {
-        String input = "0" + System.lineSeparator();
+    private static void testMenuUsesVisiblePrompts() throws Exception {
+        String input = "0\n";
         Scanner scanner = new Scanner(new ByteArrayInputStream(
-                input.getBytes(StandardCharsets.UTF_8)));
+                input.getBytes("UTF-8")));
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
-        PrintStream output = new PrintStream(captured, true, StandardCharsets.UTF_8);
+        PrintStream output = new PrintStream(captured, true, "UTF-8");
 
         new ParkManagementMenu(scanner, output).run();
-        String menuOutput = captured.toString(StandardCharsets.UTF_8);
+        String menuOutput = captured.toString("UTF-8");
         check(menuOutput.contains("请选择操作编号："),
                 "keyboard menu prints a visible input prompt");
         check(menuOutput.contains("已退出主题公园管理系统。"),
@@ -346,38 +358,35 @@ public class AssignmentTwoSelfTest {
 
         ParkManagementSystem system =
                 new ParkManagementSystem("Menu CRUD Test");
-        String addStaffInput = String.join(System.lineSeparator(),
-                "2", "5901", "Menu Staff", "28", "Operator", "0");
+        String addStaffInput = "2\n5901\nMenu Staff\n28\nOperator\n0\n";
         Scanner addScanner = new Scanner(new ByteArrayInputStream(
-                addStaffInput.getBytes(StandardCharsets.UTF_8)));
+                addStaffInput.getBytes("UTF-8")));
         ByteArrayOutputStream addCaptured = new ByteArrayOutputStream();
         PrintStream addOutput =
-                new PrintStream(addCaptured, true, StandardCharsets.UTF_8);
+                new PrintStream(addCaptured, true, "UTF-8");
         new ParkManagementMenu(addScanner, addOutput, system).run();
 
         check(system.getPeople().findStaff("5901") != null,
                 "keyboard menu routes new staff through the management system");
-        check(addCaptured.toString(StandardCharsets.UTF_8)
+        check(addCaptured.toString("UTF-8")
                         .contains("请输入工号（只能包含数字）："),
                 "staff entry prints each keyboard instruction with println");
 
-        String updateInput = String.join(System.lineSeparator(),
-                "5", "STAFF", "5901", "Menu Staff Updated", "29",
-                "Senior Operator", "0");
+        String updateInput =
+                "5\nSTAFF\n5901\nMenu Staff Updated\n29\nSenior Operator\n0\n";
         Scanner updateScanner = new Scanner(new ByteArrayInputStream(
-                updateInput.getBytes(StandardCharsets.UTF_8)));
+                updateInput.getBytes("UTF-8")));
         new ParkManagementMenu(updateScanner, new PrintStream(
-                new ByteArrayOutputStream(), true, StandardCharsets.UTF_8), system).run();
+                new ByteArrayOutputStream(), true, "UTF-8"), system).run();
         check("Senior Operator".equals(
                 system.getPeople().findStaff("5901").getRole()),
                 "combined keyboard menu updates staff through CRUD");
 
-        String deleteInput = String.join(System.lineSeparator(),
-                "6", "STAFF", "5901", "0");
+        String deleteInput = "6\nSTAFF\n5901\n0\n";
         Scanner deleteScanner = new Scanner(new ByteArrayInputStream(
-                deleteInput.getBytes(StandardCharsets.UTF_8)));
+                deleteInput.getBytes("UTF-8")));
         new ParkManagementMenu(deleteScanner, new PrintStream(
-                new ByteArrayOutputStream(), true, StandardCharsets.UTF_8), system).run();
+                new ByteArrayOutputStream(), true, "UTF-8"), system).run();
         check(system.getPeople().findStaff("5901") == null,
                 "combined keyboard menu deletes staff through CRUD");
     }

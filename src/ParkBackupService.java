@@ -43,17 +43,6 @@ public class ParkBackupService {
             return false;
         }
 
-        try {
-            Path parent = filePath.toAbsolutePath().getParent();
-            if (parent != null) {
-                Files.createDirectories(parent);
-            }
-        } catch (IOException exception) {
-            System.out.println("Backup failed while creating its directory: "
-                    + exception.getMessage());
-            return false;
-        }
-
         try (BufferedWriter writer = Files.newBufferedWriter(filePath)) {
             if (people != null) {
                 for (Person person : people.getAllPeople()) {
@@ -106,11 +95,11 @@ public class ParkBackupService {
                     : ", " + people.size() + " people";
             System.out.println("Backup succeeded: saved " + park.getAttractionCount()
                     + " attractions" + peopleSummary + " to "
-                    + filePath.toAbsolutePath() + ".");
+                    + filePath + ".");
             return true;
         } catch (IOException exception) {
             System.out.println("Backup failed while writing "
-                    + filePath.toAbsolutePath() + ": " + exception.getMessage());
+                    + filePath + ": " + exception.getMessage());
             return false;
         }
     }
@@ -156,7 +145,7 @@ public class ParkBackupService {
             int lineNumber = 0;
             while ((line = reader.readLine()) != null) {
                 lineNumber++;
-                if (line.isBlank()) {
+                if (line.trim().length() == 0) {
                     continue;
                 }
 
@@ -175,7 +164,7 @@ public class ParkBackupService {
                     + skippedRecords + " skipped records.");
             return new LoadResult(park, people);
         } catch (IOException exception) {
-            System.out.println("Restore failed: cannot read " + filePath.toAbsolutePath()
+            System.out.println("Restore failed: cannot read " + filePath
                     + " (" + exception.getMessage() + ").");
             return null;
         }

@@ -1,3 +1,4 @@
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -264,16 +265,21 @@ public class AssignmentTwo {
                         restored.findAttraction("402"));
         System.out.println("Restored state matches saved state? " + stateMatches);
 
-        Path missingPath = Path.of("data", "missing-backup.csv");
-        Files.deleteIfExists(missingPath);
+        Path missingPath = Path.of("data",
+                "missing-backup-" + System.currentTimeMillis() + ".csv");
         backupService.loadPark(missingPath);
 
         Path corruptPath = Path.of("data", "corrupt-backup.csv");
-        Files.writeString(corruptPath, String.join(System.lineSeparator(),
-                "PARK|Corrupt Recovery Demo",
-                "ATTRACTION|RIDE|451|Valid Ride One|2|0",
-                "THIS|LINE|IS|MALFORMED",
-                "ATTRACTION|SHOW|452|Valid Show Two|3|0"));
+        try (BufferedWriter writer = Files.newBufferedWriter(corruptPath)) {
+            writer.write("PARK|Corrupt Recovery Demo");
+            writer.newLine();
+            writer.write("ATTRACTION|RIDE|451|Valid Ride One|2|0");
+            writer.newLine();
+            writer.write("THIS|LINE|IS|MALFORMED");
+            writer.newLine();
+            writer.write("ATTRACTION|SHOW|452|Valid Show Two|3|0");
+            writer.newLine();
+        }
         Park partiallyRestored = backupService.loadPark(corruptPath);
         System.out.println("Corrupt-file recovery kept attractions 451 and 452? "
                 + (partiallyRestored != null

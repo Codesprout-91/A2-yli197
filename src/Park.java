@@ -1,15 +1,11 @@
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Manages all registered attractions and park-wide visitor statistics.
@@ -18,6 +14,8 @@ public class Park {
 
     private String name;
     private final Map<String, Attraction> attractionsById;
+    private int concurrentServedTotal;
+    private RuntimeException concurrentFailure;
 
     /**
      * Creates an empty park.
@@ -26,7 +24,7 @@ public class Park {
      */
     public Park(String name) {
         this.name = InputValidator.requireText(name, "Park name");
-        this.attractionsById = new LinkedHashMap<>();
+        this.attractionsById = new HashMap<>();
     }
 
     /**
@@ -236,7 +234,7 @@ public class Park {
      */
     public int runConcurrentCycles(Attraction first, int firstCycles,
                                    Attraction second, int secondCycles) {
-        Map<Attraction, Integer> work = new LinkedHashMap<>();
+        Map<Attraction, Integer> work = new HashMap<>();
         work.put(first, firstCycles);
         work.put(second, secondCycles);
         return runConcurrentCycles(work);
@@ -255,72 +253,106 @@ public class Park {
             return getTotalSeatsServed();
         }
 
-        // AtomicInteger prevents lost updates when workers finish at the same time.
-        final AtomicInteger combinedTotal =
-                new AtomicInteger(getTotalSeatsServed());
+        resetConcurrentRun(getTotalSeatsServed());
         ExecutorService executor =
                 Executors.newFixedThreadPool(Math.max(1, cycleRequests.size()));
-        List<Future<Integer>> futures = new ArrayList<>();
 
-        for (Map.Entry<Attraction, Integer> entry : cycleRequests.entrySet()) {
-            final Attraction attraction = entry.getKey();
-            final int requestedCycles = entry.getValue();
-
-            Future<Integer> future = executor.submit(new Callable<Integer>() {
-                @Override
-                public Integer call() throws Exception {
-                    if (attraction == null) {
-                        System.out.println("Concurrent task skipped: attraction was null.");
-                        return 0;
-                    }
-                    if (requestedCycles <= 0) {
-                        System.out.println("Concurrent task skipped: cycle count must be positive.");
-                        return 0;
-                    }
-
-                    int served = 0;
-                    System.out.println("Concurrent start on " + Thread.currentThread().getName()
-                            + ": " + attraction.getName());
-                    for (int cycle = 0; cycle < requestedCycles; cycle++) {
-                        if (!attraction.runCycle()) {
-                            break;
-                        }
-                        served += attraction.getLastCycleServedCount();
-                        combinedTotal.addAndGet(attraction.getLastCycleServedCount());
-                    }
-                    System.out.println("Concurrent finish on " + Thread.currentThread().getName()
-                            + ": " + attraction.getName() + " served " + served
-                            + " this run.");
-                    return served;
-                }
-            });
-            futures.add(future);
+        for (Attraction attraction : cycleRequests.keySet()) {
+            int requestedCycles = cycleRequests.get(attraction);
+            if (attraction == null) {
+                System.out.println("Concurrent task skipped: attraction was null.");
+                continue;
+            }
+            if (requestedCycles <= 0) {
+                System.out.println("Concurrent task skipped: cycle count must be positive.");
+                continue;
+            }
+            executor.execute(new AttractionRunTask(attraction, requestedCycles));
         }
 
-        RuntimeException concurrentFailure = null;
+        executor.shutdown();
         try {
-            for (Future<Integer> future : futures) {
-                future.get();
+            long deadline = System.currentTimeMillis() + 30_000;
+            while (!executor.isTerminated() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(50);
+            }
+            if (!executor.isTerminated()) {
+                executor.shutdownNow();
+                recordConcurrentFailure(new IllegalStateException(
+                        "Concurrent run did not complete before timeout."));
             }
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            concurrentFailure = new IllegalStateException(
-                    "Concurrent run was interrupted and did not complete.", exception);
-        } catch (ExecutionException exception) {
-            concurrentFailure = new IllegalStateException(
-                    "Concurrent run did not complete because an attraction task failed.",
-                    exception.getCause());
-        } finally {
             executor.shutdownNow();
+            recordConcurrentFailure(new IllegalStateException(
+                    "Concurrent run was interrupted and did not complete.", exception));
         }
 
-        if (concurrentFailure != null) {
-            System.out.println(concurrentFailure.getMessage());
-            throw concurrentFailure;
+        RuntimeException failure = getConcurrentFailure();
+        if (failure != null) {
+            System.out.println(failure.getMessage());
+            throw failure;
         }
 
-        int finalTotal = combinedTotal.get();
+        int finalTotal = getConcurrentServedTotal();
         System.out.println("Concurrent run complete. Park-wide served total=" + finalTotal + ".");
         return finalTotal;
+    }
+
+    private synchronized void resetConcurrentRun(int startingTotal) {
+        concurrentServedTotal = startingTotal;
+        concurrentFailure = null;
+    }
+
+    private synchronized void addConcurrentServed(int served) {
+        concurrentServedTotal += served;
+    }
+
+    private synchronized int getConcurrentServedTotal() {
+        return concurrentServedTotal;
+    }
+
+    private synchronized void recordConcurrentFailure(RuntimeException failure) {
+        if (concurrentFailure == null) {
+            concurrentFailure = failure;
+        }
+    }
+
+    private synchronized RuntimeException getConcurrentFailure() {
+        return concurrentFailure;
+    }
+
+    private class AttractionRunTask implements Runnable {
+
+        private final Attraction attraction;
+        private final int requestedCycles;
+
+        private AttractionRunTask(Attraction attraction, int requestedCycles) {
+            this.attraction = attraction;
+            this.requestedCycles = requestedCycles;
+        }
+
+        @Override
+        public void run() {
+            try {
+                int served = 0;
+                System.out.println("Concurrent start on " + Thread.currentThread().getName()
+                        + ": " + attraction.getName());
+                for (int cycle = 0; cycle < requestedCycles; cycle++) {
+                    if (!attraction.runCycle()) {
+                        break;
+                    }
+                    int cycleServed = attraction.getLastCycleServedCount();
+                    served += cycleServed;
+                    addConcurrentServed(cycleServed);
+                }
+                System.out.println("Concurrent finish on " + Thread.currentThread().getName()
+                        + ": " + attraction.getName() + " served " + served + " this run.");
+            } catch (RuntimeException exception) {
+                recordConcurrentFailure(new IllegalStateException(
+                        "Concurrent run did not complete because an attraction task failed.",
+                        exception));
+            }
+        }
     }
 }
