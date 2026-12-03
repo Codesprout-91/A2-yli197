@@ -58,7 +58,7 @@ javac -encoding UTF-8 -d build\classes $sources
 java -ea -cp build\classes AssignmentTwoSelfTest
 ```
 
-The current suite performs 83 checks covering the eight parts, CRUD,
+The current suite performs 84 checks covering the eight parts, CRUD,
 file corruption, concurrent failure reporting and keyboard prompts.
 
 ## Source layout
@@ -80,6 +80,7 @@ file corruption, concurrent failure reporting and keyboard prompts.
 | `PersonRegistry.java` | Staff/visitor registration and CRUD |
 | `ParkManagementSystem.java` | Application facade and cross-object business rules |
 | `ParkManagementMenu.java` | Scanner-driven CRUD and operations menu |
+| `VisitorNameTicketComparator.java` | Taught `Comparator` ordering by name and ticket |
 
 ## Required functionality
 
@@ -88,9 +89,9 @@ file corruption, concurrent failure reporting and keyboard prompts.
 - Part 3: FIFO waiting line with unlimited capacity and operation logging.
 - Part 4: repeatable visit history, membership checks, count, age order and name/ticket order.
 - Part 5: batch cycles, ride refusal rules, empty-show performances and per-attraction cycle totals.
-- Part 6: `LinkedHashMap` lookup by ID, per-attraction seat totals and distinct park-wide visitors.
+- Part 6: `HashMap` lookup by ID, per-attraction seat totals and distinct park-wide visitors.
 - Part 7: complete text backup, fresh-park restore, missing-file handling and malformed-line recovery.
-- Part 8: worker-pool concurrency, waiting for completion and an `AtomicInteger` park total.
+- Part 8: worker-pool concurrency with `execute(Runnable)`, waiting for completion and a `synchronized` total.
 
 Detailed design notes are in `docs/DESIGN_DECISIONS.md`.
 
@@ -102,3 +103,6 @@ Detailed design notes are in `docs/DESIGN_DECISIONS.md`.
 
 最终提交前的手动事项和演示顺序见
 `docs/提交检查清单.md`.
+
+Blackboard Modules 3–6 与代码 API 的逐项对照见
+`docs/课程内容对照与超纲检查.md`.

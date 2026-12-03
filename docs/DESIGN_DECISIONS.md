@@ -36,7 +36,7 @@ reference automatically observe the updated information.
 |---|---|---|
 | FIFO waiting line | `ArrayDeque<Visitor>` | Constant-time removal from the front and addition at the back. |
 | Visit history with repeats | `ArrayList<Visitor>` | Retains every visitation in order and permits duplicate visitor identities. |
-| Attraction lookup by ID | `LinkedHashMap<String, Attraction>` | Direct key lookup and deterministic registration order for reports. |
+| Attraction lookup by ID | `HashMap<String, Attraction>` | Direct key lookup using the exact Map implementation taught in Module 4. |
 | Park-wide distinct visitors | `HashSet<Visitor>` | Removes duplicates using `Visitor.equals()` and `hashCode()`. |
 | Temporary display ordering | Copied `ArrayList` | Sorting does not alter the stored history order. |
 
@@ -61,10 +61,10 @@ before restored objects are created.
 
 ## Concurrency design
 
-`Park.runConcurrentCycles` submits attraction work to an `ExecutorService`.
-`Future.get()` waits for every task to finish. Each attraction protects its
-queue, history and cycle count with synchronized methods. The shared park total
-uses `AtomicInteger.addAndGet()` so simultaneous updates are not lost.
+`Park.runConcurrentCycles` uses `ExecutorService.execute(Runnable)` from the
+Module 6 thread-pool topic. After `shutdown()`, the method waits until the pool
+is terminated. Each attraction protects its queue, history and cycle count with
+synchronized methods, and synchronized Park methods update the shared total.
 
 The console output includes worker thread names to make the overlap observable.
 
