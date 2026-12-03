@@ -1,0 +1,101 @@
+# A2-yli197 - Theme Park Management Backbone
+
+This project implements the eight parts of the PROG2004 Assessment 2 brief.
+It is a console-based Java simulation with no graphical user interface.
+
+## Before submission
+
+1. Read and understand every class before recording the five-minute video.
+2. Commit future changes to GitHub in meaningful stages.
+3. Add the GitHub link, video link and GenAI declaration to the submission comments.
+
+## Requirements
+
+- Java 17 or later
+- No external libraries
+
+## Compile and run
+
+From the project folder:
+
+```powershell
+New-Item -ItemType Directory -Force build\classes
+$sources = Get-ChildItem -LiteralPath src -Filter *.java | ForEach-Object FullName
+javac -encoding UTF-8 -d build\classes $sources
+java -cp build\classes AssignmentTwo
+```
+
+The `data` folder is created automatically when the Part 7 backup demonstration runs.
+
+## Keyboard management menu
+
+After compiling, run the keyboard menu through the required main class:
+
+```powershell
+java -cp build\classes AssignmentTwo menu
+```
+
+The menu supports:
+
+- staff and visitor create, read, update and delete;
+- ride/show create, read, update and delete;
+- operator assignment and removal;
+- visitor queueing and attraction cycle execution;
+- complete system backup and restore.
+
+Every keyboard prompt is printed with `println` before input is requested.
+
+## Run the acceptance tests
+
+```powershell
+New-Item -ItemType Directory -Force build\classes
+$sources = @(Get-ChildItem -LiteralPath src -Filter *.java | ForEach-Object FullName)
+$sources += @(Get-ChildItem -LiteralPath tests -Filter *.java | ForEach-Object FullName)
+javac -encoding UTF-8 -d build\classes $sources
+java -ea -cp build\classes AssignmentTwoSelfTest
+```
+
+The current suite performs 83 checks covering the eight parts, CRUD,
+file corruption, concurrent failure reporting and keyboard prompts.
+
+## Source layout
+
+| File | Responsibility |
+|---|---|
+| `AssignmentTwo.java` | Main method and eight-part console demonstration |
+| `Person.java` | Shared person state and validation |
+| `Visitor.java` | Visitor details, age ordering and identity equality |
+| `Staff.java` | Staff details, operator role and inspections |
+| `Inspectable.java` | Shared contract for rides and toilets |
+| `Attraction.java` | Shared queue, history, operator and cycle machinery |
+| `Ride.java` | Ride-specific run rule and inspection state |
+| `Show.java` | Show-specific run rule |
+| `Toilet.java` | Non-attraction facility implementing `Inspectable` |
+| `Park.java` | Attraction lookup, counts, distinct visitors and concurrency |
+| `ParkBackupService.java` | Resilient text-file backup and restore |
+| `InputValidator.java` | Reusable validation for numeric IDs and text |
+| `PersonRegistry.java` | Staff/visitor registration and CRUD |
+| `ParkManagementSystem.java` | Application facade and cross-object business rules |
+| `ParkManagementMenu.java` | Scanner-driven CRUD and operations menu |
+
+## Required functionality
+
+- Part 1: staff and visitors; numeric IDs, validation, readable printing, age ordering and identity equality.
+- Part 2: abstract attraction family, ride/show differences, operator assignment, and an interface shared by rides and toilets.
+- Part 3: FIFO waiting line with unlimited capacity and operation logging.
+- Part 4: repeatable visit history, membership checks, count, age order and name/ticket order.
+- Part 5: batch cycles, ride refusal rules, empty-show performances and per-attraction cycle totals.
+- Part 6: `LinkedHashMap` lookup by ID, per-attraction seat totals and distinct park-wide visitors.
+- Part 7: complete text backup, fresh-park restore, missing-file handling and malformed-line recovery.
+- Part 8: worker-pool concurrency, waiting for completion and an `AtomicInteger` park total.
+
+Detailed design notes are in `docs/DESIGN_DECISIONS.md`.
+
+中文类设计、成员、方法、CRUD 调用链和工作人员录入流程见
+`docs/中文设计说明.md`.
+
+逐项核对 brief、检查超纲范围和 HD 证据见
+`docs/作业要求对照表.md`.
+
+最终提交前的手动事项和演示顺序见
+`docs/提交检查清单.md`.
