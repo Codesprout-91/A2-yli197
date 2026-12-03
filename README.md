@@ -3,6 +3,9 @@
 This project implements the eight parts of the PROG2004 Assessment 2 brief.
 It is a console-based Java simulation with no graphical user interface.
 
+GitHub repository:
+`https://github.com/Codesprout-91/A2-yli197`
+
 ## Before submission
 
 1. Read and understand every class before recording the five-minute video.
