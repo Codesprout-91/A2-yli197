@@ -93,16 +93,9 @@ file corruption, concurrent failure reporting and keyboard prompts.
 - Part 7: complete text backup, fresh-park restore, missing-file handling and malformed-line recovery.
 - Part 8: worker-pool concurrency with `execute(Runnable)`, waiting for completion and a `synchronized` total.
 
-Detailed design notes are in `docs/DESIGN_DECISIONS.md`.
+## Design notes
 
-中文类设计、成员、方法、CRUD 调用链和工作人员录入流程见
-`docs/中文设计说明.md`.
-
-逐项核对 brief、检查超纲范围和 HD 证据见
-`docs/作业要求对照表.md`.
-
-最终提交前的手动事项和演示顺序见
-`docs/提交检查清单.md`.
-
-Blackboard Modules 3–6 与代码 API 的逐项对照见
-`docs/课程内容对照与超纲检查.md`.
+The single supplemental design document is `docs/设计思路.md`.
+It explains the class responsibilities, OOP pillars, collections, CRUD,
+file persistence and concurrency. It supports the Chinese teacher's request
+for a Chinese design walkthrough and is not a separate assessment submission.
