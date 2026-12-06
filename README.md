@@ -63,9 +63,10 @@ javac --release 17 -encoding UTF-8 -Xlint:all -d build\classes $sources
 java "-Dfile.encoding=UTF-8" -ea -cp build\classes AssignmentTwoSelfTest
 ```
 
-The current suite performs 97 checks covering the eight parts, CRUD,
-file corruption, backup replacement safety, stable ID ordering, concurrent
-registration and failure reporting, and English keyboard prompts.
+The current suite performs 103 checks covering the eight parts, CRUD,
+file corruption, backup replacement safety, stable ID ordering, ride
+inspection-state recovery, concurrent registration and failure reporting, and
+English keyboard prompts.
 
 ## Source layout
 
@@ -96,7 +97,7 @@ registration and failure reporting, and English keyboard prompts.
 - Part 4: repeatable visit history, membership checks, count, age order and name/ticket order.
 - Part 5: batch cycles, ride refusal rules, empty-show performances and per-attraction cycle totals.
 - Part 6: `HashMap` lookup by ID, per-attraction seat totals and distinct park-wide visitors.
-- Part 7: complete text backup, failed-save protection, fresh-park restore, missing-file handling and malformed-line recovery.
+- Part 7: complete text backup, failed-save protection, ride inspection-state recovery, fresh-park restore, missing-file handling and malformed-line recovery.
 - Part 8: worker-pool concurrency with `execute(Runnable)`, registered-attraction validation, waiting for completion and a `synchronized` total.
 
 ## Design notes
