@@ -28,7 +28,8 @@ javac -encoding UTF-8 -d build\classes $sources
 java -cp build\classes AssignmentTwo
 ```
 
-The `data` folder is created automatically when the Part 7 backup demonstration runs.
+The repository includes the `data` folder through `data/.gitkeep`. The Part 7
+demonstration writes its backup files into that existing folder.
 
 ## Keyboard management menu
 
@@ -58,7 +59,7 @@ javac -encoding UTF-8 -d build\classes $sources
 java -ea -cp build\classes AssignmentTwoSelfTest
 ```
 
-The current suite performs 84 checks covering the eight parts, CRUD,
+The current suite performs 93 checks covering the eight parts, CRUD,
 file corruption, concurrent failure reporting and keyboard prompts.
 
 ## Source layout
