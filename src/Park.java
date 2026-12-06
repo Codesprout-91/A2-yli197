@@ -235,8 +235,12 @@ public class Park {
     public int runConcurrentCycles(Attraction first, int firstCycles,
                                    Attraction second, int secondCycles) {
         Map<Attraction, Integer> work = new HashMap<>();
-        work.put(first, firstCycles);
-        work.put(second, secondCycles);
+        if (first != null && first == second) {
+            work.put(first, firstCycles + secondCycles);
+        } else {
+            work.put(first, firstCycles);
+            work.put(second, secondCycles);
+        }
         return runConcurrentCycles(work);
     }
 

@@ -120,7 +120,12 @@ public class AssignmentTwo {
         System.out.println("Ride closed after inspection? "
                 + ride.isClosedForInspection());
 
-        inspector.performInspection(toilet, "CLEAN");
+        inspector.startInspection(toilet);
+        System.out.println("Toilet closed during inspection? "
+                + toilet.isClosedForInspection());
+        inspector.finishInspection(toilet, "CLEAN");
+        System.out.println("Toilet closed after inspection? "
+                + toilet.isClosedForInspection());
         System.out.println("Show implements Inspectable? "
                 + (show instanceof Inspectable));
     }
@@ -356,7 +361,10 @@ public class AssignmentTwo {
         boolean operatorsMatch = originalOperator == null
                 ? restoredOperator == null
                 : restoredOperator != null
-                && originalOperator.getId().equals(restoredOperator.getId());
+                && originalOperator.getId().equals(restoredOperator.getId())
+                && originalOperator.getName().equals(restoredOperator.getName())
+                && originalOperator.getAge() == restoredOperator.getAge()
+                && originalOperator.getRole().equals(restoredOperator.getRole());
 
         return original.getClass().equals(restored.getClass())
                 && original.getId().equals(restored.getId())

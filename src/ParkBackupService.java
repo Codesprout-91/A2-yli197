@@ -101,6 +101,9 @@ public class ParkBackupService {
             System.out.println("Backup failed while writing "
                     + filePath + ": " + exception.getMessage());
             return false;
+        } catch (RuntimeException exception) {
+            System.out.println("Backup failed: " + exception.getMessage());
+            return false;
         }
     }
 
@@ -258,6 +261,10 @@ public class ParkBackupService {
         if (staff == null) {
             staff = new Staff(parts[2], parts[3],
                     Integer.parseInt(parts[4]), parts[5]);
+            if (people != null && !people.addStaff(staff)) {
+                throw new IllegalArgumentException(
+                        "operator ID " + parts[2] + " conflicts with the person registry.");
+            }
         }
         attraction.assignOperator(staff);
     }
@@ -270,6 +277,10 @@ public class ParkBackupService {
         if (visitor == null) {
             visitor = new Visitor(parts[2], parts[3],
                     Integer.parseInt(parts[4]), parts[5]);
+            if (people != null && !people.addVisitor(visitor)) {
+                throw new IllegalArgumentException(
+                        "visitor ID " + parts[2] + " conflicts with the person registry.");
+            }
         }
         if (history) {
             attraction.recordVisitorInHistory(visitor);
