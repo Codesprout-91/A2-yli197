@@ -24,19 +24,21 @@ From the project folder:
 ```powershell
 New-Item -ItemType Directory -Force build\classes
 $sources = Get-ChildItem -LiteralPath src -Filter *.java | ForEach-Object FullName
-javac -encoding UTF-8 -d build\classes $sources
-java -cp build\classes AssignmentTwo
+javac --release 17 -encoding UTF-8 -Xlint:all -d build\classes $sources
+java "-Dfile.encoding=UTF-8" -cp build\classes AssignmentTwo
 ```
 
 The repository includes the `data` folder through `data/.gitkeep`. The Part 7
-demonstration writes its backup files into that existing folder.
+demonstration writes its backup files into that existing folder. Run the
+commands from the project root. If the folder or its files cannot be created,
+Part 7 reports the failure and stops only that scenario so Part 8 still runs.
 
 ## Keyboard management menu
 
 After compiling, run the keyboard menu through the required main class:
 
 ```powershell
-java -cp build\classes AssignmentTwo menu
+java "-Dfile.encoding=UTF-8" -cp build\classes AssignmentTwo menu
 ```
 
 The menu supports:
@@ -48,6 +50,8 @@ The menu supports:
 - complete system backup and restore.
 
 Every keyboard prompt is printed with `println` before input is requested.
+All Java source strings and menu prompts are English, so the application does
+not depend on the terminal's Chinese code page.
 
 ## Run the acceptance tests
 
@@ -55,13 +59,13 @@ Every keyboard prompt is printed with `println` before input is requested.
 New-Item -ItemType Directory -Force build\classes
 $sources = @(Get-ChildItem -LiteralPath src -Filter *.java | ForEach-Object FullName)
 $sources += @(Get-ChildItem -LiteralPath tests -Filter *.java | ForEach-Object FullName)
-javac -encoding UTF-8 -d build\classes $sources
-java -ea -cp build\classes AssignmentTwoSelfTest
+javac --release 17 -encoding UTF-8 -Xlint:all -d build\classes $sources
+java "-Dfile.encoding=UTF-8" -ea -cp build\classes AssignmentTwoSelfTest
 ```
 
-The current suite performs 95 checks covering the eight parts, CRUD,
-file corruption, backup replacement safety, concurrent registration and
-failure reporting, and keyboard prompts.
+The current suite performs 97 checks covering the eight parts, CRUD,
+file corruption, backup replacement safety, stable ID ordering, concurrent
+registration and failure reporting, and English keyboard prompts.
 
 ## Source layout
 
