@@ -43,6 +43,15 @@ public class ParkBackupService {
             return false;
         }
 
+        for (Attraction attraction : park.getAttractions()) {
+            try {
+                getKind(attraction);
+            } catch (RuntimeException exception) {
+                System.out.println("Backup failed: " + exception.getMessage());
+                return false;
+            }
+        }
+
         try (BufferedWriter writer = Files.newBufferedWriter(filePath)) {
             if (people != null) {
                 for (Person person : people.getAllPeople()) {
@@ -311,8 +320,7 @@ public class ParkBackupService {
         if (attraction instanceof Show) {
             return "SHOW";
         }
-        throw new IllegalArgumentException("Unsupported attraction kind: "
-                + attraction.getClass().getSimpleName());
+        throw new IllegalArgumentException("Unsupported attraction kind.");
     }
 
     private String visitorToRecord(Visitor visitor) {

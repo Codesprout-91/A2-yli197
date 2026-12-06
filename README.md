@@ -59,8 +59,9 @@ javac -encoding UTF-8 -d build\classes $sources
 java -ea -cp build\classes AssignmentTwoSelfTest
 ```
 
-The current suite performs 93 checks covering the eight parts, CRUD,
-file corruption, concurrent failure reporting and keyboard prompts.
+The current suite performs 95 checks covering the eight parts, CRUD,
+file corruption, backup replacement safety, concurrent registration and
+failure reporting, and keyboard prompts.
 
 ## Source layout
 

@@ -29,9 +29,11 @@ public class AssignmentTwoSelfTest {
         testSystemBackupAndSharedReferences();
         testDamagedSystemBackupReRegistersPeople();
         testUnsupportedAttractionBackupFailure();
+        testUnsupportedAttractionSavePreservesExistingBackup();
         testCorruptBackupRecovery();
         testConcurrentParkTotal();
         testConcurrentSameAttractionRequestsAreCombined();
+        testConcurrentRunRejectsUnregisteredAttraction();
         testConcurrentTaskFailureIsReported();
         testMenuUsesVisiblePrompts();
 
@@ -200,11 +202,23 @@ public class AssignmentTwoSelfTest {
         check(restoredRide.getWaitingLineSize() == 1, "backup restores the waiting queue");
         check(restoredRide.getVisitHistorySize() == 1, "backup restores visit history");
         check(restoredRide.getOperator() != null, "backup restores the operator");
-        check(restoredRide.getOperator().getRole().equals("Operator"),
+        Staff restoredOperator = restoredRide.getOperator();
+        check("2201".equals(restoredOperator.getId())
+                        && "Casey".equals(restoredOperator.getName())
+                        && restoredOperator.getAge() == 33
+                        && "Operator".equals(restoredOperator.getRole()),
                 "backup restores complete operator details");
-        check(restoredRide.snapshotWaitingLine().get(0).getName().equals("Ari"),
+        Visitor restoredWaiting = restoredRide.snapshotWaitingLine().get(0);
+        check("4201".equals(restoredWaiting.getId())
+                        && "Ari".equals(restoredWaiting.getName())
+                        && restoredWaiting.getAge() == 19
+                        && "Adult".equals(restoredWaiting.getTicketType()),
                 "backup restores complete queued-visitor details");
-        check(restoredRide.snapshotHistory().get(0).getName().equals("Jamie"),
+        Visitor restoredServed = restoredRide.snapshotHistory().get(0);
+        check("4202".equals(restoredServed.getId())
+                        && "Jamie".equals(restoredServed.getName())
+                        && restoredServed.getAge() == 20
+                        && "Adult".equals(restoredServed.getTicketType()),
                 "backup restores complete history details");
     }
 
@@ -226,8 +240,8 @@ public class AssignmentTwoSelfTest {
         check(restored.findAttraction("702") != null,
                 "restore continues after a malformed line");
 
-        Path missing = Path.of("data",
-                "missing-self-test-" + System.currentTimeMillis() + ".csv");
+        Path missing = Path.of("data", "missing-self-test-folder",
+                "missing-backup.csv");
         check(backup.loadPark(missing) == null,
                 "a missing file fails gracefully without crashing");
     }
@@ -373,6 +387,26 @@ public class AssignmentTwoSelfTest {
         check(!saved, "an unsupported attraction type returns backup failure");
     }
 
+    private static void testUnsupportedAttractionSavePreservesExistingBackup()
+            throws Exception {
+        Path file = Path.of("data", "self-test-preserve-backup.csv");
+        try (BufferedWriter writer = Files.newBufferedWriter(file)) {
+            writer.write("existing backup");
+            writer.newLine();
+        }
+
+        Park park = new Park("Unsupported Attraction Park");
+        park.registerAttraction(new UnsupportedAttraction());
+        boolean saved = new ParkBackupService().savePark(park, file);
+
+        String firstLine;
+        try (BufferedReader reader = Files.newBufferedReader(file)) {
+            firstLine = reader.readLine();
+        }
+        check(!saved && "existing backup".equals(firstLine),
+                "a failed unsupported save preserves the existing backup");
+    }
+
     private static void testConcurrentParkTotal() {
         Staff operator = new Staff("2301", "Robin", 27, "Operator");
         Park park = new Park("Concurrent Park");
@@ -409,6 +443,25 @@ public class AssignmentTwoSelfTest {
                 "two requests for the same attraction are both combined into the total");
         check(ride.getVisitHistorySize() == 2,
                 "two requests for the same attraction both serve visitors");
+    }
+
+    private static void testConcurrentRunRejectsUnregisteredAttraction() {
+        Staff operator = new Staff("2303", "Jamie", 31, "Operator");
+        Park park = new Park("Registration Check Park");
+        Ride unregistered = new Ride("804", "Unregistered Ride", 1);
+        unregistered.assignOperator(operator);
+        unregistered.addVisitorToQueue(new Visitor(
+                "4512", "Unregistered Visitor", 22, "Adult"));
+
+        boolean rejected = false;
+        try {
+            park.runConcurrentCycles(unregistered, 1, null, 0);
+        } catch (IllegalArgumentException exception) {
+            rejected = exception.getMessage().contains("not registered");
+        }
+
+        check(rejected && unregistered.getVisitHistorySize() == 0,
+                "concurrent run rejects an unregistered attraction before serving");
     }
 
     private static void testConcurrentTaskFailureIsReported() {

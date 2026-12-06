@@ -238,8 +238,12 @@ public class Park {
         if (first != null && first == second) {
             work.put(first, firstCycles + secondCycles);
         } else {
-            work.put(first, firstCycles);
-            work.put(second, secondCycles);
+            if (first != null) {
+                work.put(first, firstCycles);
+            }
+            if (second != null) {
+                work.put(second, secondCycles);
+            }
         }
         return runConcurrentCycles(work);
     }
@@ -249,12 +253,23 @@ public class Park {
      *
      * @param cycleRequests attractions and the number of cycles requested for each
      * @return the final park-wide served-seat total
+     * @throws IllegalArgumentException when an attraction is not registered in this park
      * @throws IllegalStateException when a task is interrupted or fails
      */
     public int runConcurrentCycles(Map<Attraction, Integer> cycleRequests) {
         if (cycleRequests == null || cycleRequests.isEmpty()) {
             System.out.println("Concurrent run refused: no attraction work was supplied.");
             return getTotalSeatsServed();
+        }
+
+        for (Attraction attraction : cycleRequests.keySet()) {
+            if (attraction != null
+                    && attractionsById.get(attraction.getId()) != attraction) {
+                String message = "Concurrent run refused: attraction ID "
+                        + attraction.getId() + " is not registered in this park.";
+                System.out.println(message);
+                throw new IllegalArgumentException(message);
+            }
         }
 
         resetConcurrentRun(getTotalSeatsServed());

@@ -270,8 +270,8 @@ public class AssignmentTwo {
                         restored.findAttraction("402"));
         System.out.println("Restored state matches saved state? " + stateMatches);
 
-        Path missingPath = Path.of("data",
-                "missing-backup-" + System.currentTimeMillis() + ".csv");
+        Path missingPath = Path.of("data", "missing-backup-folder",
+                "missing-backup.csv");
         backupService.loadPark(missingPath);
 
         Path corruptPath = Path.of("data", "corrupt-backup.csv");
