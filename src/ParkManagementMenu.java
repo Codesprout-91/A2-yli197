@@ -8,7 +8,8 @@ import java.util.Scanner;
  * Provides a keyboard-driven menu over the ParkManagementSystem API.
  *
  * <p>Every prompt uses println so the user always sees a complete instruction
- * before keyboard input is requested.</p>
+ * before keyboard input is requested. All user-facing text is English so the
+ * console remains readable regardless of the host terminal's default code page.</p>
  */
 public class ParkManagementMenu {
 
@@ -50,25 +51,31 @@ public class ParkManagementMenu {
      * Runs the menu until the user selects exit or keyboard input ends.
      */
     public void run() {
-        output.println("欢迎使用主题公园管理系统");
-        output.println("本菜单支持人员与景点的增删改查、运营和备份恢复。");
+        output.println("Theme Park Management System");
+        output.println("Manage people, attractions, operations, and backups.");
 
         boolean running = true;
         while (running) {
             displayMenu();
             try {
-                int choice = readInt("请选择操作编号：");
+                int choice = readInt("Select an option:");
                 running = executeChoice(choice);
             } catch (InputEndedException exception) {
-                output.println("键盘输入已结束，系统退出。");
+                output.println("Keyboard input ended. Exiting the system.");
                 running = false;
             } catch (IllegalArgumentException exception) {
-                output.println("操作失败：" + exception.getMessage());
+                output.println("Operation failed: " + exception.getMessage());
             }
         }
-        output.println("已退出主题公园管理系统。");
+        output.println("Theme park management system closed.");
     }
 
+    /**
+     * Dispatches one validated menu selection to its focused handler.
+     *
+     * @param choice the selected menu number
+     * @return false only when the user requested exit
+     */
     private boolean executeChoice(int choice) {
         switch (choice) {
             case 0:
@@ -122,94 +129,100 @@ public class ParkManagementMenu {
                 loadSystem();
                 return true;
             default:
-                output.println("无效编号，请输入 0 到 16。");
+                output.println("Invalid option. Enter a number from 0 to 16.");
                 return true;
         }
     }
 
     private void displayMenu() {
         output.println();
-        output.println("========== 主菜单 ==========");
-        output.println(" 1. 查看系统与人员列表");
-        output.println(" 2. 新增工作人员");
-        output.println(" 3. 新增游客");
-        output.println(" 4. 按 ID 查询人员");
-        output.println(" 5. 修改工作人员或游客");
-        output.println(" 6. 删除工作人员或游客");
-        output.println(" 7. 新增景点");
-        output.println(" 8. 查看全部景点");
-        output.println(" 9. 按 ID 查询景点");
-        output.println("10. 修改景点");
-        output.println("11. 删除景点");
-        output.println("12. 分配或移除景点 operator");
-        output.println("13. 安排游客排队");
-        output.println("14. 运行一次景点 cycle");
-        output.println("15. 保存完整系统");
-        output.println("16. 恢复完整系统");
-        output.println(" 0. 退出");
-        output.println("============================");
+        output.println("========== Main Menu ==========");
+        output.println(" 1. View system and people");
+        output.println(" 2. Add staff member");
+        output.println(" 3. Add visitor");
+        output.println(" 4. Find person by ID");
+        output.println(" 5. Update staff member or visitor");
+        output.println(" 6. Delete staff member or visitor");
+        output.println(" 7. Add attraction");
+        output.println(" 8. List attractions");
+        output.println(" 9. Find attraction by ID");
+        output.println("10. Update attraction");
+        output.println("11. Delete attraction");
+        output.println("12. Assign or remove attraction operator");
+        output.println("13. Queue visitor");
+        output.println("14. Run one attraction cycle");
+        output.println("15. Save complete system");
+        output.println("16. Restore complete system");
+        output.println(" 0. Exit");
+        output.println("===============================");
     }
 
+    /** Handles option 2: collects and registers a staff member. */
     private void addStaff() {
-        output.println("--- 新增工作人员 ---");
-        String id = readLine("请输入工号（只能包含数字）：");
-        String name = readLine("请输入工作人员姓名：");
-        int age = readInt("请输入年龄：");
-        String role = readLine("请输入岗位，例如 Ride Operator：");
+        output.println("--- Add Staff Member ---");
+        String id = readLine("Enter a numeric staff ID:");
+        String name = readLine("Enter the staff member's name:");
+        int age = readInt("Enter the staff member's age:");
+        String role = readLine("Enter the role (for example, Ride Operator):");
         system.addStaff(new Staff(id, name, age, role));
     }
 
+    /** Handles option 3: collects and registers a visitor. */
     private void addVisitor() {
-        output.println("--- 新增游客 ---");
-        String id = readLine("请输入游客 ID（只能包含数字）：");
-        String name = readLine("请输入游客姓名：");
-        int age = readInt("请输入年龄：");
-        String ticket = readLine("请输入票种，例如 Adult 或 Student：");
+        output.println("--- Add Visitor ---");
+        String id = readLine("Enter a numeric visitor ID:");
+        String name = readLine("Enter the visitor's name:");
+        int age = readInt("Enter the visitor's age:");
+        String ticket = readLine("Enter the ticket type (for example, Adult or Student):");
         system.addVisitor(new Visitor(id, name, age, ticket));
     }
 
+    /** Handles option 4: displays a person selected by ID. */
     private void findPerson() {
-        output.println("--- 查询人员 ---");
-        String id = readLine("请输入要查询的人员 ID：");
+        output.println("--- Find Person ---");
+        String id = readLine("Enter the person ID:");
         system.findPerson(id);
     }
 
+    /** Handles option 5: updates a staff member or visitor in place. */
     private void updatePerson() {
-        output.println("--- 修改人员 ---");
-        String type = readLine("请输入人员类型 STAFF 或 VISITOR：");
-        String id = readLine("请输入人员 ID：");
-        String name = readLine("请输入新的姓名：");
-        int age = readInt("请输入新的年龄：");
+        output.println("--- Update Person ---");
+        String type = readLine("Enter the person type, STAFF or VISITOR:");
+        String id = readLine("Enter the person ID:");
+        String name = readLine("Enter the new name:");
+        int age = readInt("Enter the new age:");
         if ("STAFF".equalsIgnoreCase(type)) {
-            String role = readLine("请输入新的岗位：");
+            String role = readLine("Enter the new role:");
             system.updateStaff(id, name, age, role);
         } else if ("VISITOR".equalsIgnoreCase(type)) {
-            String ticket = readLine("请输入新的票种：");
+            String ticket = readLine("Enter the new ticket type:");
             system.updateVisitor(id, name, age, ticket);
         } else {
-            output.println("修改失败：人员类型必须是 STAFF 或 VISITOR。");
+            output.println("Update failed: the person type must be STAFF or VISITOR.");
         }
     }
 
+    /** Handles option 6: deletes a staff member or visitor after reference checks. */
     private void deletePerson() {
-        output.println("--- 删除人员 ---");
-        String type = readLine("请输入人员类型 STAFF 或 VISITOR：");
-        String id = readLine("请输入要删除的人员 ID：");
+        output.println("--- Delete Person ---");
+        String type = readLine("Enter the person type, STAFF or VISITOR:");
+        String id = readLine("Enter the person ID to delete:");
         if ("STAFF".equalsIgnoreCase(type)) {
             system.deleteStaff(id);
         } else if ("VISITOR".equalsIgnoreCase(type)) {
             system.deleteVisitor(id);
         } else {
-            output.println("删除失败：人员类型必须是 STAFF 或 VISITOR。");
+            output.println("Delete failed: the person type must be STAFF or VISITOR.");
         }
     }
 
+    /** Handles option 7: creates and registers a ride or show. */
     private void addAttraction() {
-        output.println("--- 新增景点 ---");
-        String type = readLine("请输入景点类型 RIDE 或 SHOW：");
-        String id = readLine("请输入景点 ID（只能包含数字）：");
-        String name = readLine("请输入景点名称：");
-        int batchSize = readInt("请输入每个 cycle 最多接待人数：");
+        output.println("--- Add Attraction ---");
+        String type = readLine("Enter the attraction type, RIDE or SHOW:");
+        String id = readLine("Enter a numeric attraction ID:");
+        String name = readLine("Enter the attraction name:");
+        int batchSize = readInt("Enter the maximum visitors served per cycle:");
 
         Attraction attraction;
         if ("RIDE".equalsIgnoreCase(type)) {
@@ -217,17 +230,18 @@ public class ParkManagementMenu {
         } else if ("SHOW".equalsIgnoreCase(type)) {
             attraction = new Show(id, name, batchSize);
         } else {
-            output.println("新增景点失败：类型必须是 RIDE 或 SHOW。");
+            output.println("Add attraction failed: the type must be RIDE or SHOW.");
             return;
         }
         system.addAttraction(attraction);
     }
 
+    /** Handles option 8: lists registered attractions in stable ID order. */
     private void listAttractions() {
-        output.println("--- 全部景点 ---");
+        output.println("--- Attractions ---");
         List<Attraction> attractions = system.getPark().getAttractions();
         if (attractions.isEmpty()) {
-            output.println("当前没有已登记景点。");
+            output.println("No attractions are registered.");
             return;
         }
         for (Attraction attraction : attractions) {
@@ -235,75 +249,85 @@ public class ParkManagementMenu {
         }
     }
 
+    /** Handles option 9: displays an attraction selected by ID. */
     private void findAttraction() {
-        output.println("--- 查询景点 ---");
-        String id = readLine("请输入景点 ID：");
+        output.println("--- Find Attraction ---");
+        String id = readLine("Enter the attraction ID:");
         system.findAttraction(id);
     }
 
+    /** Handles option 10: updates an attraction's name and batch size. */
     private void updateAttraction() {
-        output.println("--- 修改景点 ---");
-        String id = readLine("请输入景点 ID：");
-        String name = readLine("请输入新的景点名称：");
-        int batchSize = readInt("请输入新的每批人数：");
+        output.println("--- Update Attraction ---");
+        String id = readLine("Enter the attraction ID:");
+        String name = readLine("Enter the new attraction name:");
+        int batchSize = readInt("Enter the new batch size:");
         system.updateAttraction(id, name, batchSize);
     }
 
+    /** Handles option 11: removes an attraction from the park. */
     private void deleteAttraction() {
-        output.println("--- 删除景点 ---");
-        String id = readLine("请输入要删除的景点 ID：");
+        output.println("--- Delete Attraction ---");
+        String id = readLine("Enter the attraction ID to delete:");
         system.deleteAttraction(id);
     }
 
+    /** Handles option 12: assigns or removes an attraction operator. */
     private void manageOperator() {
-        output.println("--- 管理景点 operator ---");
-        String action = readLine("请输入操作 ASSIGN 或 REMOVE：");
-        String attractionId = readLine("请输入景点 ID：");
+        output.println("--- Manage Attraction Operator ---");
+        String action = readLine("Enter ASSIGN or REMOVE:");
+        String attractionId = readLine("Enter the attraction ID:");
         if ("ASSIGN".equalsIgnoreCase(action)) {
-            String staffId = readLine("请输入工作人员 ID：");
+            String staffId = readLine("Enter the staff ID:");
             system.assignOperator(attractionId, staffId);
         } else if ("REMOVE".equalsIgnoreCase(action)) {
             system.removeOperator(attractionId);
         } else {
-            output.println("操作失败：必须输入 ASSIGN 或 REMOVE。");
+            output.println("Operation failed: enter ASSIGN or REMOVE.");
         }
     }
 
+    /** Handles option 13: adds a registered visitor to an attraction queue. */
     private void queueVisitor() {
-        output.println("--- 安排游客排队 ---");
-        String attractionId = readLine("请输入景点 ID：");
-        String visitorId = readLine("请输入游客 ID：");
+        output.println("--- Queue Visitor ---");
+        String attractionId = readLine("Enter the attraction ID:");
+        String visitorId = readLine("Enter the visitor ID:");
         system.queueVisitor(attractionId, visitorId);
     }
 
+    /** Handles option 14: runs one cycle for a registered attraction. */
     private void runCycle() {
-        output.println("--- 运行景点 cycle ---");
-        String attractionId = readLine("请输入景点 ID：");
+        output.println("--- Run Attraction Cycle ---");
+        String attractionId = readLine("Enter the attraction ID:");
         system.runAttractionCycle(attractionId);
     }
 
+    /** Handles option 15: saves the complete management system. */
     private void saveSystem() {
-        output.println("--- 保存完整系统 ---");
-        String pathText = readLine("请输入保存路径，直接回车使用 data/system-backup.csv：");
+        output.println("--- Save Complete System ---");
+        String pathText = readLine(
+                "Enter a save path, or press Enter for data/system-backup.csv:");
         Path path = pathText.isEmpty()
                 ? Path.of("data", "system-backup.csv")
                 : Path.of(pathText);
         backupService.saveSystem(system, path);
     }
 
+    /** Handles option 16: restores a complete system without losing the current one on failure. */
     private void loadSystem() {
-        output.println("--- 恢复完整系统 ---");
-        String pathText = readLine("请输入备份路径，直接回车使用 data/system-backup.csv：");
+        output.println("--- Restore Complete System ---");
+        String pathText = readLine(
+                "Enter a backup path, or press Enter for data/system-backup.csv:");
         Path path = pathText.isEmpty()
                 ? Path.of("data", "system-backup.csv")
                 : Path.of(pathText);
         ParkManagementSystem restored = backupService.loadSystem(path);
         if (restored == null) {
-            output.println("恢复失败，仍保留当前系统。");
+            output.println("Restore failed. The current system was kept.");
             return;
         }
         system = restored;
-        output.println("恢复成功，已切换到备份中的系统。");
+        output.println("Restore succeeded. The restored system is now active.");
     }
 
     private String readLine(String prompt) {
@@ -320,7 +344,7 @@ public class ParkManagementMenu {
             try {
                 return Integer.parseInt(text);
             } catch (NumberFormatException exception) {
-                output.println("输入无效：请输入完整整数。");
+                output.println("Invalid input: enter a complete integer.");
             }
         }
     }

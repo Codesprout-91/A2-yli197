@@ -1,4 +1,6 @@
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +13,15 @@ import java.util.concurrent.Executors;
  * Manages all registered attractions and park-wide visitor statistics.
  */
 public class Park {
+
+    // Reports and menus must not depend on HashMap bucket order.
+    private static final Comparator<Attraction> ATTRACTION_ID_ORDER =
+            new Comparator<Attraction>() {
+                @Override
+                public int compare(Attraction first, Attraction second) {
+                    return first.getId().compareTo(second.getId());
+                }
+            };
 
     private String name;
     private final Map<String, Attraction> attractionsById;
@@ -152,12 +163,14 @@ public class Park {
     }
 
     /**
-     * Returns a safe list of registered attractions.
+     * Returns a safe list of registered attractions in ID order.
      *
-     * @return attractions in registration order
+     * @return a detached list ordered by attraction identifier
      */
     public synchronized List<Attraction> getAttractions() {
-        return new ArrayList<>(attractionsById.values());
+        List<Attraction> attractions = new ArrayList<>(attractionsById.values());
+        Collections.sort(attractions, ATTRACTION_ID_ORDER);
+        return attractions;
     }
 
     /**
@@ -262,6 +275,8 @@ public class Park {
             return getTotalSeatsServed();
         }
 
+        // Validate the complete request before starting any worker. This prevents
+        // a valid task from running after another request is later rejected.
         for (Attraction attraction : cycleRequests.keySet()) {
             if (attraction != null
                     && attractionsById.get(attraction.getId()) != attraction) {
@@ -272,6 +287,7 @@ public class Park {
             }
         }
 
+        // Seed the shared total with completed history before worker updates begin.
         resetConcurrentRun(getTotalSeatsServed());
         ExecutorService executor =
                 Executors.newFixedThreadPool(Math.max(1, cycleRequests.size()));

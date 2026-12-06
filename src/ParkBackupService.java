@@ -43,6 +43,8 @@ public class ParkBackupService {
             return false;
         }
 
+        // Validate every attraction before opening the writer so an unsupported
+        // type cannot truncate a previously valid backup.
         for (Attraction attraction : park.getAttractions()) {
             try {
                 getKind(attraction);
@@ -73,6 +75,8 @@ public class ParkBackupService {
             writer.write("PARK|" + park.getName());
             writer.newLine();
 
+            // Each attraction is written as a header followed by its dependent
+            // operator, queue, and history rows so restoration resolves owners.
             for (Attraction attraction : park.getAttractions()) {
                 writer.write("ATTRACTION|" + getKind(attraction) + "|"
                         + attraction.getId() + "|" + attraction.getName() + "|"
@@ -188,6 +192,8 @@ public class ParkBackupService {
             throw new IllegalArgumentException("record type is missing.");
         }
 
+        // The record tag decides how many fields are valid and which object owns
+        // the row. Unsupported or malformed records are rejected by the caller.
         String type = parts[0];
         if ("PARK".equals(type)) {
             requirePartCount(parts, 2);

@@ -16,9 +16,8 @@ public class AssignmentTwo {
      * Starts the scripted console simulation.
      *
      * @param args command-line arguments, which are not used
-     * @throws Exception when the backup demonstration cannot prepare a test file
      */
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         if (args.length > 0 && "menu".equalsIgnoreCase(args[0])) {
             try (Scanner scanner = new Scanner(System.in)) {
                 new ParkManagementMenu(scanner, System.out).run();
@@ -238,7 +237,7 @@ public class AssignmentTwo {
                 + park.getDistinctVisitorCount() + ".");
     }
 
-    private static void demonstratePartSeven() throws IOException {
+    private static void demonstratePartSeven() {
         printSection("Part 7 - Backing up and restoring the park");
 
         Staff operator = new Staff("2601", "Morgan", 34, "Operator");
@@ -254,10 +253,17 @@ public class AssignmentTwo {
         original.registerAttraction(ride);
         original.registerAttraction(show);
 
+        // Part 7 uses project-relative files. If they cannot be created, report
+        // the failure and leave the remaining demonstrations runnable.
         Path backupPath = Path.of("data", "park-backup.csv");
         ParkBackupService backupService = new ParkBackupService();
         boolean saved = backupService.savePark(original, backupPath);
         System.out.println("Save operation returned: " + saved);
+        if (!saved) {
+            System.out.println(
+                    "Part 7 backup scenario stopped because its data file is unavailable.");
+            return;
+        }
 
         Park restored = backupService.loadPark(backupPath);
         boolean stateMatches = restored != null
@@ -275,15 +281,21 @@ public class AssignmentTwo {
         backupService.loadPark(missingPath);
 
         Path corruptPath = Path.of("data", "corrupt-backup.csv");
-        try (BufferedWriter writer = Files.newBufferedWriter(corruptPath)) {
-            writer.write("PARK|Corrupt Recovery Demo");
-            writer.newLine();
-            writer.write("ATTRACTION|RIDE|451|Valid Ride One|2|0");
-            writer.newLine();
-            writer.write("THIS|LINE|IS|MALFORMED");
-            writer.newLine();
-            writer.write("ATTRACTION|SHOW|452|Valid Show Two|3|0");
-            writer.newLine();
+        try {
+            try (BufferedWriter writer = Files.newBufferedWriter(corruptPath)) {
+                writer.write("PARK|Corrupt Recovery Demo");
+                writer.newLine();
+                writer.write("ATTRACTION|RIDE|451|Valid Ride One|2|0");
+                writer.newLine();
+                writer.write("THIS|LINE|IS|MALFORMED");
+                writer.newLine();
+                writer.write("ATTRACTION|SHOW|452|Valid Show Two|3|0");
+                writer.newLine();
+            }
+        } catch (IOException exception) {
+            System.out.println("Part 7 corrupt-file scenario could not be prepared: "
+                    + exception.getMessage());
+            return;
         }
         Park partiallyRestored = backupService.loadPark(corruptPath);
         System.out.println("Corrupt-file recovery kept attractions 451 and 452? "

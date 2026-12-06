@@ -24,8 +24,10 @@ public class AssignmentTwoSelfTest {
         testQueueHistoryAndAttractionCycles();
         testInspectionContract();
         testParkManagement();
+        testAttractionListUsesStableIdOrder();
         testBackupAndRestore();
         testManagementSystemCrud();
+        testPersonListsUseStableIdOrder();
         testSystemBackupAndSharedReferences();
         testDamagedSystemBackupReRegistersPeople();
         testUnsupportedAttractionBackupFailure();
@@ -178,6 +180,25 @@ public class AssignmentTwoSelfTest {
         check(toilet.getName().equals("East Toilet"), "toilet remains an independent facility");
     }
 
+    private static void testAttractionListUsesStableIdOrder() {
+        Park park = new Park("Ordered Park");
+        park.registerAttraction(new Ride("012", "Third", 1));
+        park.registerAttraction(new Ride("000", "First", 1));
+        park.registerAttraction(new Ride("002", "Second", 1));
+
+        List<String> ids = new ArrayList<>();
+        for (Attraction attraction : park.getAttractions()) {
+            ids.add(attraction.getId());
+        }
+
+        List<String> expected = new ArrayList<>();
+        expected.add("000");
+        expected.add("002");
+        expected.add("012");
+        check(ids.equals(expected),
+                "attraction lists use a stable numeric ID order");
+    }
+
     private static void testBackupAndRestore() throws Exception {
         Staff operator = new Staff("2201", "Casey", 33, "Operator");
         Visitor waiting = new Visitor("4201", "Ari", 19, "Adult");
@@ -295,6 +316,25 @@ public class AssignmentTwoSelfTest {
         check(system.deleteAttraction("5401"), "system deletes an attraction");
         check(system.deleteVisitor("5301"),
                 "system deletes a visitor after dependent attraction data is removed");
+    }
+
+    private static void testPersonListsUseStableIdOrder() {
+        PersonRegistry registry = new PersonRegistry();
+        registry.addVisitor(new Visitor("012", "Third", 20, "Adult"));
+        registry.addStaff(new Staff("000", "First", 30, "Operator"));
+        registry.addVisitor(new Visitor("002", "Second", 21, "Student"));
+
+        List<String> ids = new ArrayList<>();
+        for (Person person : registry.getAllPeople()) {
+            ids.add(person.getId());
+        }
+
+        List<String> expected = new ArrayList<>();
+        expected.add("000");
+        expected.add("002");
+        expected.add("012");
+        check(ids.equals(expected),
+                "person lists use a stable numeric ID order");
     }
 
     private static void testSystemBackupAndSharedReferences() throws Exception {
@@ -489,9 +529,9 @@ public class AssignmentTwoSelfTest {
 
         new ParkManagementMenu(scanner, output).run();
         String menuOutput = captured.toString("UTF-8");
-        check(menuOutput.contains("请选择操作编号："),
+        check(menuOutput.contains("Select an option:"),
                 "keyboard menu prints a visible input prompt");
-        check(menuOutput.contains("已退出主题公园管理系统。"),
+        check(menuOutput.contains("Theme park management system closed."),
                 "keyboard menu exits cleanly on option zero");
 
         ParkManagementSystem system =
@@ -507,7 +547,7 @@ public class AssignmentTwoSelfTest {
         check(system.getPeople().findStaff("5901") != null,
                 "keyboard menu routes new staff through the management system");
         check(addCaptured.toString("UTF-8")
-                        .contains("请输入工号（只能包含数字）："),
+                        .contains("Enter a numeric staff ID:"),
                 "staff entry prints each keyboard instruction with println");
 
         String updateInput =

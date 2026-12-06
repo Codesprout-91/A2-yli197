@@ -1,4 +1,6 @@
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +12,14 @@ import java.util.Map;
  * cannot refer to two different people in the system.</p>
  */
 public class PersonRegistry {
+
+    private static final Comparator<Person> PERSON_ID_ORDER =
+            new Comparator<Person>() {
+                @Override
+                public int compare(Person first, Person second) {
+                    return first.getId().compareTo(second.getId());
+                }
+            };
 
     private final Map<String, Person> peopleById;
 
@@ -144,22 +154,24 @@ public class PersonRegistry {
     }
 
     /**
-     * Returns all registered people in insertion order.
+     * Returns all registered people in ID order.
      *
      * @return a defensive list copy
      */
     public synchronized List<Person> getAllPeople() {
-        return new ArrayList<>(peopleById.values());
+        List<Person> people = new ArrayList<>(peopleById.values());
+        Collections.sort(people, PERSON_ID_ORDER);
+        return people;
     }
 
     /**
-     * Returns all staff in insertion order.
+     * Returns all staff in ID order.
      *
      * @return a defensive list copy
      */
     public synchronized List<Staff> getAllStaff() {
         List<Staff> staff = new ArrayList<>();
-        for (Person person : peopleById.values()) {
+        for (Person person : getAllPeople()) {
             if (person instanceof Staff) {
                 staff.add((Staff) person);
             }
@@ -168,13 +180,13 @@ public class PersonRegistry {
     }
 
     /**
-     * Returns all visitors in insertion order.
+     * Returns all visitors in ID order.
      *
      * @return a defensive list copy
      */
     public synchronized List<Visitor> getAllVisitors() {
         List<Visitor> visitors = new ArrayList<>();
-        for (Person person : peopleById.values()) {
+        for (Person person : getAllPeople()) {
             if (person instanceof Visitor) {
                 visitors.add((Visitor) person);
             }
