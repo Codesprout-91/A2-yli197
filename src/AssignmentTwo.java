@@ -48,7 +48,7 @@ public class AssignmentTwo {
         demonstratePartSix();
 
         // Part 7 - Backing up and restoring the park
-        demonstratePartSeven();
+        boolean partSevenCompleted = demonstratePartSeven();
 
         // Part 8 - Running the park concurrently
         demonstratePartEight();
@@ -57,9 +57,21 @@ public class AssignmentTwo {
         demonstrateManagementExtension();
 
         System.out.println("==================================================");
-        System.out.println(" Simulation complete: all eight parts demonstrated");
+        System.out.println(completionMessage(partSevenCompleted));
         System.out.println(" Keyboard menu: java AssignmentTwo menu");
         System.out.println("==================================================");
+    }
+
+    /**
+     * Reports whether every part completed or whether Part 7 was skipped.
+     *
+     * @param allPartsCompleted true when the backup demonstration completed
+     * @return a user-readable completion summary
+     */
+    static String completionMessage(boolean allPartsCompleted) {
+        return allPartsCompleted
+                ? " Simulation complete: all eight parts demonstrated"
+                : " Simulation finished: Part 7 was skipped; other parts completed";
     }
 
     private static void demonstratePartOne() {
@@ -237,10 +249,11 @@ public class AssignmentTwo {
                 + park.getDistinctVisitorCount() + ".");
     }
 
-    private static void demonstratePartSeven() {
+    private static boolean demonstratePartSeven() {
         printSection("Part 7 - Backing up and restoring the park");
 
         Staff operator = new Staff("2601", "Morgan", 34, "Operator");
+        Staff inspector = new Staff("2602", "Riley", 35, "Safety Inspector");
         Visitor waitingVisitor = new Visitor("3601", "Nia", 21, "Adult");
         Visitor servedVisitor = new Visitor("3602", "Omar", 23, "Adult");
         Park original = new Park("Backup Demo Park");
@@ -250,6 +263,7 @@ public class AssignmentTwo {
         ride.assignOperator(operator);
         ride.addVisitorToQueue(waitingVisitor);
         ride.recordVisitorInHistory(servedVisitor);
+        inspector.startInspection(ride);
         original.registerAttraction(ride);
         original.registerAttraction(show);
 
@@ -262,7 +276,7 @@ public class AssignmentTwo {
         if (!saved) {
             System.out.println(
                     "Part 7 backup scenario stopped because its data file is unavailable.");
-            return;
+            return false;
         }
 
         Park restored = backupService.loadPark(backupPath);
@@ -295,13 +309,15 @@ public class AssignmentTwo {
         } catch (IOException exception) {
             System.out.println("Part 7 corrupt-file scenario could not be prepared: "
                     + exception.getMessage());
-            return;
+            return false;
         }
         Park partiallyRestored = backupService.loadPark(corruptPath);
-        System.out.println("Corrupt-file recovery kept attractions 451 and 452? "
-                + (partiallyRestored != null
+        boolean partialRecoverySucceeded = partiallyRestored != null
                 && partiallyRestored.findAttraction("451") != null
-                && partiallyRestored.findAttraction("452") != null));
+                && partiallyRestored.findAttraction("452") != null;
+        System.out.println("Corrupt-file recovery kept attractions 451 and 452? "
+                + partialRecoverySucceeded);
+        return stateMatches && partialRecoverySucceeded;
     }
 
     private static void demonstratePartEight() {
@@ -377,18 +393,29 @@ public class AssignmentTwo {
                 && originalOperator.getName().equals(restoredOperator.getName())
                 && originalOperator.getAge() == restoredOperator.getAge()
                 && originalOperator.getRole().equals(restoredOperator.getRole());
+        boolean inspectionMatches = true;
+        if (original instanceof Ride && restored instanceof Ride) {
+            Ride originalRide = (Ride) original;
+            Ride restoredRide = (Ride) restored;
+            inspectionMatches = originalRide.isClosedForInspection()
+                    == restoredRide.isClosedForInspection()
+                    && originalRide.getLastInspectionResult()
+                    .equals(restoredRide.getLastInspectionResult());
+        }
 
         return original.getClass().equals(restored.getClass())
                 && original.getId().equals(restored.getId())
                 && original.getName().equals(restored.getName())
                 && original.getBatchSize() == restored.getBatchSize()
+                && original.getCyclesRun() == restored.getCyclesRun()
                 && original.getWaitingLineSize() == restored.getWaitingLineSize()
                 && visitorListsMatch(original.snapshotWaitingLine(),
                         restored.snapshotWaitingLine())
                 && original.getVisitHistorySize() == restored.getVisitHistorySize()
                 && visitorListsMatch(original.snapshotHistory(),
                         restored.snapshotHistory())
-                && operatorsMatch;
+                && operatorsMatch
+                && inspectionMatches;
     }
 
     private static boolean visitorListsMatch(List<Visitor> original,

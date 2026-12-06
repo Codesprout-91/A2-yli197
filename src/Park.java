@@ -227,7 +227,7 @@ public class Park {
      */
     public synchronized void displayAttractionReport() {
         System.out.println("Park report for " + name + ":");
-        for (Attraction attraction : attractionsById.values()) {
+        for (Attraction attraction : getAttractions()) {
             System.out.println("  " + attraction.getName() + " [ID=" + attraction.getId()
                     + "] served seats=" + attraction.getVisitHistorySize()
                     + ", cycles=" + attraction.getCyclesRun());

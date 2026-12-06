@@ -37,6 +37,7 @@ public class AssignmentTwoSelfTest {
         testConcurrentSameAttractionRequestsAreCombined();
         testConcurrentRunRejectsUnregisteredAttraction();
         testConcurrentTaskFailureIsReported();
+        testCompletionMessageReflectsSkippedBackup();
         testMenuUsesVisiblePrompts();
 
         System.out.println("SELF-TEST PASSED: " + checks + " checks");
@@ -180,7 +181,7 @@ public class AssignmentTwoSelfTest {
         check(toilet.getName().equals("East Toilet"), "toilet remains an independent facility");
     }
 
-    private static void testAttractionListUsesStableIdOrder() {
+    private static void testAttractionListUsesStableIdOrder() throws Exception {
         Park park = new Park("Ordered Park");
         park.registerAttraction(new Ride("012", "Third", 1));
         park.registerAttraction(new Ride("000", "First", 1));
@@ -197,6 +198,21 @@ public class AssignmentTwoSelfTest {
         expected.add("012");
         check(ids.equals(expected),
                 "attraction lists use a stable numeric ID order");
+
+        PrintStream originalOutput = System.out;
+        ByteArrayOutputStream reportBytes = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(reportBytes, true, "UTF-8"));
+        try {
+            park.displayAttractionReport();
+        } finally {
+            System.setOut(originalOutput);
+        }
+        String report = reportBytes.toString("UTF-8");
+        int first = report.indexOf("ID=000");
+        int second = report.indexOf("ID=002");
+        int third = report.indexOf("ID=012");
+        check(first >= 0 && first < second && second < third,
+                "attraction reports use a stable numeric ID order");
     }
 
     private static void testBackupAndRestore() throws Exception {
@@ -210,6 +226,11 @@ public class AssignmentTwoSelfTest {
         ride.assignOperator(operator);
         ride.addVisitorToQueue(waiting);
         ride.recordVisitorInHistory(served);
+        ride.restoreCyclesRun(2);
+        Staff inspector = new Staff("2202", "Drew", 36, "Inspector");
+        inspector.startInspection(ride);
+        inspector.finishInspection(ride, "PASS");
+        inspector.startInspection(ride);
         park.registerAttraction(ride);
         park.registerAttraction(show);
 
@@ -222,6 +243,7 @@ public class AssignmentTwoSelfTest {
         check(restoredRide instanceof Ride, "backup restores the attraction type");
         check(restoredRide.getWaitingLineSize() == 1, "backup restores the waiting queue");
         check(restoredRide.getVisitHistorySize() == 1, "backup restores visit history");
+        check(restoredRide.getCyclesRun() == 2, "backup restores cycle count");
         check(restoredRide.getOperator() != null, "backup restores the operator");
         Staff restoredOperator = restoredRide.getOperator();
         check("2201".equals(restoredOperator.getId())
@@ -241,6 +263,11 @@ public class AssignmentTwoSelfTest {
                         && restoredServed.getAge() == 20
                         && "Adult".equals(restoredServed.getTicketType()),
                 "backup restores complete history details");
+        Ride restoredAsRide = (Ride) restoredRide;
+        check(restoredAsRide.isClosedForInspection(),
+                "backup restores an in-progress ride inspection");
+        check("PASS".equals(restoredAsRide.getLastInspectionResult()),
+                "backup restores the last completed inspection result");
     }
 
     private static void testCorruptBackupRecovery() throws Exception {
@@ -518,6 +545,15 @@ public class AssignmentTwoSelfTest {
 
         check(failureReported,
                 "a failed concurrent task is reported instead of returning a partial total");
+    }
+
+    private static void testCompletionMessageReflectsSkippedBackup() {
+        check(AssignmentTwo.completionMessage(true)
+                        .contains("all eight parts demonstrated"),
+                "a complete demonstration reports all eight parts");
+        check(AssignmentTwo.completionMessage(false)
+                        .contains("Part 7 was skipped"),
+                "a skipped backup demonstration does not claim all parts completed");
     }
 
     private static void testMenuUsesVisiblePrompts() throws Exception {

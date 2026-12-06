@@ -71,4 +71,16 @@ public class Ride extends Attraction implements Inspectable {
     public synchronized String getLastInspectionResult() {
         return lastInspectionResult;
     }
+
+    /**
+     * Restores the persisted inspection state without emitting a new event.
+     *
+     * @param closed whether an inspection was in progress when saved
+     * @param result the most recent completed inspection result
+     */
+    synchronized void restoreInspectionState(boolean closed, String result) {
+        closedForInspection = closed;
+        lastInspectionResult = InputValidator.requireText(
+                result, "Inspection result");
+    }
 }

@@ -78,9 +78,16 @@ public class ParkBackupService {
             // Each attraction is written as a header followed by its dependent
             // operator, queue, and history rows so restoration resolves owners.
             for (Attraction attraction : park.getAttractions()) {
-                writer.write("ATTRACTION|" + getKind(attraction) + "|"
-                        + attraction.getId() + "|" + attraction.getName() + "|"
-                        + attraction.getBatchSize() + "|" + attraction.getCyclesRun());
+                String kind = getKind(attraction);
+                String fields = kind + "|" + attraction.getId() + "|"
+                        + attraction.getName() + "|" + attraction.getBatchSize()
+                        + "|" + attraction.getCyclesRun();
+                if (attraction instanceof Ride) {
+                    Ride ride = (Ride) attraction;
+                    fields += "|" + ride.isClosedForInspection()
+                            + "|" + ride.getLastInspectionResult();
+                }
+                writer.write("ATTRACTION|" + fields);
                 writer.newLine();
 
                 Staff operator = attraction.getOperator();
@@ -248,7 +255,6 @@ public class ParkBackupService {
     }
 
     private void restoreAttraction(Park park, String[] parts) {
-        requirePartCount(parts, 6);
         String kind = parts[1];
         String id = parts[2];
         String name = parts[3];
@@ -257,8 +263,21 @@ public class ParkBackupService {
 
         Attraction attraction;
         if ("RIDE".equals(kind)) {
+            if (parts.length != 6 && parts.length != 8) {
+                throw new IllegalArgumentException(
+                        "RIDE expects 6 or 8 fields but found " + parts.length + ".");
+            }
             attraction = new Ride(id, name, capacity);
+            if (parts.length == 8) {
+                if (!"true".equals(parts[6]) && !"false".equals(parts[6])) {
+                    throw new IllegalArgumentException(
+                            "Invalid ride inspection state: " + parts[6]);
+                }
+                ((Ride) attraction).restoreInspectionState(
+                        "true".equals(parts[6]), parts[7]);
+            }
         } else if ("SHOW".equals(kind)) {
+            requirePartCount(parts, 6);
             attraction = new Show(id, name, capacity);
         } else {
             throw new IllegalArgumentException("unknown attraction kind " + kind + ".");
