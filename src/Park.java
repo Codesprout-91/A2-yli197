@@ -276,14 +276,8 @@ public class Park {
 
         executor.shutdown();
         try {
-            long deadline = System.currentTimeMillis() + 30_000;
-            while (!executor.isTerminated() && System.currentTimeMillis() < deadline) {
+            while (!executor.isTerminated()) {
                 Thread.sleep(50);
-            }
-            if (!executor.isTerminated()) {
-                executor.shutdownNow();
-                recordConcurrentFailure(new IllegalStateException(
-                        "Concurrent run did not complete before timeout."));
             }
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
