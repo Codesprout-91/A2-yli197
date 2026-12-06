@@ -92,8 +92,8 @@ failure reporting, and keyboard prompts.
 - Part 4: repeatable visit history, membership checks, count, age order and name/ticket order.
 - Part 5: batch cycles, ride refusal rules, empty-show performances and per-attraction cycle totals.
 - Part 6: `HashMap` lookup by ID, per-attraction seat totals and distinct park-wide visitors.
-- Part 7: complete text backup, fresh-park restore, missing-file handling and malformed-line recovery.
-- Part 8: worker-pool concurrency with `execute(Runnable)`, waiting for completion and a `synchronized` total.
+- Part 7: complete text backup, failed-save protection, fresh-park restore, missing-file handling and malformed-line recovery.
+- Part 8: worker-pool concurrency with `execute(Runnable)`, registered-attraction validation, waiting for completion and a `synchronized` total.
 
 ## Design notes
 
